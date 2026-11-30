@@ -1,0 +1,54 @@
+commit : 83b50fa0
+
+main.cpp:646 ajout ETOILE
+main.cpp:688 ajout ETOILE
+main.cpp:1232 déplacement ETOILE
+main.cpp:1364 déplacement SANS_ETOILE
+main.cpp:1248 échelle ETOILE
+main.cpp:1263 rotation ETOILE
+main.cpp:1277 miroir ETOILE
+main.cpp:1280 miroir ETOILE
+main.cpp:1477 miroir ETOILE
+main.cpp:1479 miroir ETOILE
+main.cpp:1700 miroir ETOILE
+main.cpp:1702 miroir ETOILE
+main.cpp:1475 opacité ETOILE
+main.cpp:1698 opacité ETOILE
+main.cpp:720 suppression ETOILE
+main.cpp:753 profondeur ETOILE
+main.cpp:1305 rangement ETOILE
+main.cpp:1366 rangement ETOILE
+main.cpp:1430 rangement ETOILE
+main.cpp:1614 rangement ETOILE
+main.cpp:1134 trait ETOILE
+main.cpp:1229 trait ETOILE
+main.cpp:1464 effacement ETOILE
+main.cpp:1468 effacement ETOILE
+main.cpp:1004 ouverture SANS_ETOILE
+main.cpp:1030 nouvelle SANS_ETOILE
+main.cpp:1302 grille SANS_ETOILE
+main.cpp:1388 grille SANS_ETOILE
+main.cpp:1403 grille SANS_ETOILE
+main.cpp:1518 grille SANS_ETOILE
+main.cpp:1383 theme SANS_ETOILE
+main.cpp:1399 theme SANS_ETOILE
+main.cpp:1529 theme SANS_ETOILE
+main.cpp:1535 theme SANS_ETOILE
+main.cpp:1688 theme SANS_ETOILE
+main.cpp:1077 vue SANS_ETOILE
+main.cpp:1224 vue SANS_ETOILE
+main.cpp:1338 vue SANS_ETOILE
+main.cpp:1351 vue SANS_ETOILE
+main.cpp:1353 vue SANS_ETOILE
+main.cpp:1434 vue SANS_ETOILE
+main.cpp:1619 vue SANS_ETOILE
+
+Comparaison avec les douze genres annoncés : les douze sont tous présents (ajout, déplacement, échelle, rotation, miroir, opacité, suppression, profondeur, rangement, trait, effacement, ouverture). Les lignes de déplacement, échelle, rotation et trait n'ont pas l'étoile à côté d'elles : elle est posée une seule fois au relâchement du bouton gauche (main.cpp:1207), pour les quatre modes. Suppression et profondeur sont listées à l'endroit de l'appel au modèle, dans les lambdas removeSelected et reorderActive qui posent l'étoile (728, 761) ; leurs huit appels en héritent. L'ouverture remplace toute la planche, mais l'étoile y est éteinte (1017), ce qui est juste pour le titre. En plus des douze, quatre genres modifient ce que le fichier garde sans allumer l'étoile : nouvelle (Ctrl+K vide la planche, 1030), grille, theme et vue (pan, zoom, retour à l'origine).
+
+Le treizième : main.cpp:1302 grille
+
+Comment je l'ai trouvé :
+Je ne suis pas parti des fonctions de NkRefBoard.h mais du fichier. NkRefSerialize( n'est appelé qu'une fois, main.cpp:919, avec six arguments : board, imgs (les octets de sources), view, darkTheme et showGrid. NkRefFile.h:112 écrit bien showGrid dans le .nkref, et la déclaration main.cpp:502 le dit aussi (« persistée dans le .nkref »). J'ai lancé grep -n "showGrid" main.cpp et lu chaque ligne : 1302 (touche G), 1388 (crochet NK_AGENT_GRID), 1403 et 1518 (cases du tiroir et des Réglages) modifient la grille. Aucune de ces lignes n'a de boardDirty = true à proximité : la plus proche, 1306, appartient au Pack (Ctrl+P), une autre branche du même if. La grille change donc la planche enregistrée sans allumer l'étoile, et ce genre n'est pas dans les douze. Même constat pour le thème et la vue, retrouvés de la même façon. Le crochet NK_AGENT_MOVE (1364) est un autre trou, trouvé par grep -n "moveSelectionByPixels" main.cpp : il appelle la même fonction que la souris (1232) mais ne passe jamais par le relâchement de 1207, donc l'étoile ne s'allume pas. C'est un déplacement, un genre déjà dans les douze, donc ce n'est pas le treizième.
+
+Ce que l'étoile change au branchement :
+L'étoile donne déjà la liste : il faut appeler autosave.Touch() juste à côté de chacune des 19 lignes boardDirty = true (649, 691, 728, 761, 1207, 1278, 1281, 1306, 1367, 1431, 1465, 1469, 1476, 1478, 1480, 1615, 1699, 1701, 1703), et non une seule fois dans la boucle avec if (boardDirty), sinon on resauve à chaque intervalle sans aucune modification. Pour déplacement, échelle, rotation et trait, cela met le Touch au relâchement (1207), donc la sauvegarde tombe après le geste et pas pendant. Mais l'étoile ne voit pas tout ce que le fichier garde. Elle laisse passer le déplacement du crochet NK_AGENT_MOVE (1364), la grille (1302, 1388, 1403, 1518), le thème (1383, 1399, 1529, 1535, 1688) et la vue (1077, 1224, 1338, 1351, 1353, 1434, 1619). À ces endroits il faut ajouter un Touch, au moins pour 1364 et pour la grille et le thème, qui sont des choix de l'utilisateur ; pour la vue, il faut décider si un pan ou un zoom vaut une sauvegarde, et l'écrire. Enfin, l'ouverture (1017) et la nouvelle planche (1033) éteignent l'étoile : le livre y met un Touch, mais la planche à peine ouverte serait alors recopiée dans le secours alors qu'elle est identique au document. J'y appellerais plutôt Saved(), comme l'étoile qui s'éteint.

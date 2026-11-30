@@ -1,0 +1,174 @@
+commit : 83b50fa0
+
+$ git log -1 --format=%h
+83b50fa0
+
+Les appels :
+$ cd Applications/NkRef/src/NkRef
+$ grep -n -E "AddItem|MoveSelected|MirrorSelected|RemoveSelected|RaiseActive|Pack\(|BeginStroke|AppendStrokePoint|UndoStroke|ClearStrokes" NkRefBoard.h
+65:			uint32 AddItem(const NkVec2f &worldPos, uint32 texW, uint32 texH, const NkString &sourcePath) {
+172:			void MoveSelected(const NkVec2f &worldDelta) {
+181:			void MirrorSelected(bool axisX) {
+195:			void RemoveSelected(NkVector<int32> &removed) {
+208:			int32 RaiseActive(bool up) {
+228:			void Pack(float32 gap) {
+331:			void BeginStroke(nkentseu::uint8 r, nkentseu::uint8 g, nkentseu::uint8 b, float32 widthWorld,
+345:			void AppendStrokePoint(const NkVec2f &worldPoint, float32 minDist) {
+358:			void UndoStroke() {
+363:			void ClearStrokes() {
+
+$ grep -n -E "AddItem|MoveSelected|MirrorSelected|RemoveSelected|RaiseActive|Pack\(|BeginStroke|AppendStrokePoint|UndoStroke|ClearStrokes" main.cpp
+646:		board.AddItem(world, w, h, NkString(path));
+688:		board.AddItem(world, clip.width, clip.height, NkString());
+715:		board.MoveSelected({dx / view.zoom, dy / view.zoom});
+720:		board.RemoveSelected(removed);
+753:		const int32 other = board.RaiseActive(up);
+1134:					board.BeginStroke(penR, penG, penB, penWidthPx / view.zoom, w);
+1229:						board.AppendStrokePoint(view.PixelToWorld({px, py}, vp), 2.0f / view.zoom);
+1277:					board.MirrorSelected(true);
+1280:					board.MirrorSelected(false);
+1305:					board.Pack(16.0f);
+1366:			board.Pack(16.0f);
+1430:					board.Pack(16.0f);
+1464:					board.UndoStroke();
+1468:					board.ClearStrokes();
+1614:					board.Pack(16.0f);
+
+$ grep -n -E "it\.scale|it\.rotationDeg|it\.opacity|mirrorX|mirrorY" main.cpp
+1151:								grabScale = it.scale;
+1164:								grabRotDeg = it.rotationDeg;
+1248:							it.scale = s;
+1263:							it.rotationDeg = rot;
+1475:					if (nkgui::SliderFloat(gui, "Opacite", it.opacity, 0.05f, 1.0f))
+1477:					if (nkgui::Checkbox(gui, "Miroir X (X)", it.mirrorX))
+1479:					if (nkgui::Checkbox(gui, "Miroir Y (Y)", it.mirrorY))
+1698:					if (nkgui::SliderFloat(gui, "Opacite", it.opacity, 0.05f, 1.0f))
+1700:					if (nkgui::Checkbox(gui, "Miroir X (X)", it.mirrorX))
+1702:					if (nkgui::Checkbox(gui, "Miroir Y (Y)", it.mirrorY))
+1821:			sp.SetRotation(math::NkAngle(it.rotationDeg)); // NkAngle : l'unite est dans le type
+1822:			sp.SetScale({it.scale * view.zoom, it.scale * view.zoom});
+1823:			sp.SetFlipX(it.mirrorX);
+1824:			sp.SetFlipY(it.mirrorY);
+1826:			sp.SetColor(NkColor2D{255, 255, 255, (uint8)(it.opacity * 255.0f + 0.5f)});
+
+$ grep -n "moveSelectionByPixels" main.cpp
+714:	auto moveSelectionByPixels = [&](float32 dx, float32 dy) {
+1232:						moveSelectionByPixels(dx, dy);
+1364:			moveSelectionByPixels(agent.moveDx, agent.moveDy);
+
+Ce que le fichier garde :
+$ grep -n "NkRefSerialize(" main.cpp
+919:		nkref::NkRefSerialize(out, board, imgs.Data(), view, darkTheme, showGrid);
+
+$ grep -n -E "sources\.(PushBack|RemoveAt|Clear)|sources\[" main.cpp
+648:		sources.PushBack(traits::NkMove(srcBytes));
+690:		sources.PushBack(traits::NkMove(srcBytes));
+725:			sources.RemoveAt(idx);
+758:			NkVector<uint8> tmpSrc = traits::NkMove(sources[(usize)old]);
+759:			sources[(usize)old] = traits::NkMove(sources[(usize)other]);
+760:			sources[(usize)other] = traits::NkMove(tmpSrc);
+915:			im.data = sources[i].Data();
+916:			im.size = sources[i].Size();
+953:		sources.Clear();
+1006:			sources.PushBack(traits::NkMove(li.src));
+
+$ grep -n -E "board\.(items|strokes)\.(Clear|PushBack)|board\.strokes = " main.cpp
+954:		board.items.Clear();
+955:		board.strokes.Clear();
+1004:			board.items.PushBack(li.item);
+1008:		board.strokes = traits::NkMove(strokes);
+
+$ grep -n -E "view\.(PanByPixels|ZoomAtPixel|Reset)|view = " main.cpp
+1009:		view = loadedView;
+1031:		view.Reset();
+1077:					view.ZoomAtPixel(factor, {wx, wy}, vp);
+1224:						view.PanByPixels(dx, dy);
+1338:			view.Reset();
+1351:			view.PanByPixels(agent.panDx, agent.panDy);
+1353:			view.ZoomAtPixel(agent.zoomFactor, {agent.zoomPx, agent.zoomPy}, vp);
+1434:					view.Reset();
+1619:					view.Reset();
+
+$ grep -n "darkTheme" main.cpp
+501:	bool darkTheme = true;
+504:	ApplyGuiTheme(gui, darkTheme);
+919:		nkref::NkRefSerialize(out, board, imgs.Data(), view, darkTheme, showGrid);
+964:		bool loadedDark = darkTheme;
+1011:		if (loadedDark != darkTheme) {
+1012:			darkTheme = loadedDark;
+1013:			th = darkTheme ? MakeDarkColors() : MakeLightColors();
+1014:			ApplyGuiTheme(gui, darkTheme);
+1383:			darkTheme = agent.themeDark; // même chemin que la case du panneau
+1384:			th = darkTheme ? MakeDarkColors() : MakeLightColors();
+1385:			ApplyGuiTheme(gui, darkTheme);
+1399:				if (nkgui::Checkbox(gui, "Theme sombre", darkTheme)) {
+1400:					th = darkTheme ? MakeDarkColors() : MakeLightColors();
+1401:					ApplyGuiTheme(gui, darkTheme);
+1528:					if (nkgui::Button(gui, darkTheme ? "[ Sombre - GitHub Dark Pro ]" : "Sombre - GitHub Dark Pro")) {
+1529:						darkTheme = true;
+1534:					if (nkgui::Button(gui, !darkTheme ? "[ Clair ]" : "Clair")) {
+1535:						darkTheme = false;
+1544:					nkgui::Text(gui, darkTheme ? "Fond #0D1117 - surfaces #161B22" : "Fond clair #F0F2F4");
+1545:					nkgui::Text(gui, darkTheme ? "Accent #58A6FF - actif #F79A28" : "Accent orange #E17A08");
+1688:					if (nkgui::Checkbox(gui, "Theme sombre", darkTheme)) {
+1689:						th = darkTheme ? MakeDarkColors() : MakeLightColors();
+1690:						ApplyGuiTheme(gui, darkTheme);
+
+$ grep -n "showGrid" main.cpp
+502:	bool showGrid = true; // grille (et axes) du canevas — persistée dans le .nkref
+919:		nkref::NkRefSerialize(out, board, imgs.Data(), view, darkTheme, showGrid);
+965:		bool loadedGrid = showGrid;
+1010:		showGrid = loadedGrid;
+1302:					showGrid = !showGrid; // grille (aussi dans panneau/Réglages)
+1388:			showGrid = agent.gridShow; // même état que la case / touche G
+1403:				nkgui::Checkbox(gui, "Afficher la grille (G)", showGrid);
+1518:					nkgui::Checkbox(gui, "Afficher la grille (G)", showGrid);
+1765:		if (showGrid) {
+
+$ grep -n -E "clearBoard\(\)|openBoardFrom\(|doNew\(\)" main.cpp
+985:		clearBoard();
+1027:			openBoardFrom(res.path);
+1030:		clearBoard();
+1298:					doNew(); // Nouvelle planche — Ctrl+K, comme PureRef (New Scene)
+1381:			openBoardFrom(NkString(agent.openPath)); // même chemin que Ctrl+O
+1595:					doNew();
+1663:							if (!openBoardFrom(choisi)) {
+
+L'étoile :
+$ grep -n "boardDirty = true" main.cpp
+649:		boardDirty = true;
+691:		boardDirty = true;
+728:			boardDirty = true;
+761:			boardDirty = true;
+1207:					boardDirty = true;
+1278:					boardDirty = true;
+1281:					boardDirty = true;
+1306:					boardDirty = true;
+1367:			boardDirty = true;
+1431:					boardDirty = true;
+1465:					boardDirty = true;
+1469:					boardDirty = true;
+1476:						boardDirty = true;
+1478:						boardDirty = true;
+1480:						boardDirty = true;
+1615:					boardDirty = true;
+1699:						boardDirty = true;
+1701:						boardDirty = true;
+1703:						boardDirty = true;
+
+$ grep -c "boardDirty = true" main.cpp
+19
+
+$ grep -n "boardDirty = false" main.cpp
+489:	bool boardDirty = false; // l'étoile du titre (indicateur non-enregistré)
+929:		boardDirty = false;
+1017:		boardDirty = false;
+1033:		boardDirty = false;
+
+Lecture des lignes trouvées (ce que j'ai écarté) :
+- it.scale / it.rotationDeg / it.opacity / mirrorX / mirrorY : 1151 et 1164 lisent la valeur au début du geste (grabScale, grabRotDeg), 1821 à 1826 la lisent pour dessiner le sprite. Ce ne sont pas des écritures. Les écritures sont 1248, 1263, et les cases et curseurs passés par référence à 1475, 1477, 1479, 1698, 1700, 1702.
+- 715 est le corps de moveSelectionByPixels, pas un endroit : ses deux appels sont 1232 (souris) et 1364 (crochet NK_AGENT_MOVE).
+- 720 et 753 sont dans les lambdas removeSelected et reorderActive : l'étoile y est posée (728, 761), et chaque appel (1074, 1275, 1283, 1285, 1482, 1705, 1707, 1709) en hérite.
+- 1134 et 1229 (trait), 1232, 1248 et 1263 (déplacement, échelle, rotation) n'ont pas d'étoile à côté : elle est posée une seule fois au relâchement du bouton gauche, ligne 1207, pour les modes DragItems, ScaleCorner, Rotate et Draw.
+- showGrid à 502, 965 et 1765, darkTheme à 501, 504, 964, 1013, 1384, 1400, 1528, 1534, 1544, 1545, 1689 : déclarations ou lectures. 1298 porte un commentaire après l'appel, mais l'appel doNew() est réel.
+- Aucune ligne retenue n'est un commentaire seul.
