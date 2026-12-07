@@ -1,0 +1,3 @@
+commit : 6498b8f4
+La commande : git grep -lz -e override -- 'Kernel/Runtime/*.h' 'Kernel/Runtime/*.hpp' 'Kernel/Runtime/*.cpp' 'Kernel/Runtime/*.inl' | xargs -0 grep -Pzo 'override\s*\{\s*\}' | tr -cd '\0' | wc -c
+Le nombre trouvé : 59
