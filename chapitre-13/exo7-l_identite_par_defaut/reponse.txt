@@ -1,0 +1,57 @@
+L'identité est-elle exacte : non
+
+Elle l'est « au flottant près », pas bit pour bit. Sur la grille entière
+plein cadre, l'écart maximal vaut 6.10351562e-05 pixel en 800x600 et en
+1280x720, 0.000122070312 en 1920x1080 et 3.05175781e-05 en 333x217. Ce sont
+exactement 2^-14, 2^-13 et 2^-15 : l'ordre d'un ulp de float32 pour des
+coordonnées de quelques centaines à 2000 pixels. L'erreur vient de 2/W et de
+-2/H, qui ne s'écrivent pas exactement en binaire quand W ou H n'est pas une
+puissance de deux, puis des arrondis de nx, ny et de l'étalement. Seule une
+partie des points revient exactement : 210048 sur 481401 en 800x600, 518396
+sur 2076601 en 1920x1080. Un test en == échouerait donc sur un moteur juste.
+
+Ce que le test autorise :
+- dire que, sur la vue par défaut (centre W/2, H/2, taille W x H, rotation 0)
+  et le viewport (0, 0, W, H), la projection du backend logiciel ne déplace
+  aucun point entier du cadre de plus d'un millième de pixel, pour les quatre
+  tailles mesurées. La tolérance est fixée à 1e-3 pixel : 8 fois l'écart le
+  plus grand observé, et très loin du demi-pixel qui change un arrondi ;
+- accepter la correction de la caméra dans le module partagé : qui ne demande
+  rien voit ses sommets à moins d'un ulp de leur place. C'est ce qui protège
+  NkRef, qui dessine en espace écran sans jamais appeler SetView ;
+- croire que le test regarde vraiment la projection : le témoin zoomé x2
+  (centre 400, 300, taille 400 x 300) s'écarte de 400 pixels et le test le
+  voit. Un moteur qui ne projetterait rien passerait l'identité mais ferait
+  échouer ce témoin.
+
+Ce que le test ne prouve pas :
+- que les pixels affichés sont identiques. Un sommet non entier, par exemple
+  10.5 pour le centre d'un pixel, peut sortir à 10.49994 et changer d'arrondi
+  ou de règle de remplissage dans le rasteriseur. Seuls les points entiers
+  ont été mesurés, et aucune image n'a été comparée ;
+- que SubmitBatches calcule ainsi : la projection et l'étalement sont
+  recopiés de NkSoftwareRenderer2D.cpp (l. 364-370 sur 6498b8f4). Si le
+  backend change, le test continue de passer sur ma copie. Seule la matrice
+  vient vraiment du moteur ;
+- quoi que ce soit hors du cas par défaut : rotation, viewport partiel, vue
+  décalée, points hors du cadre, autres tailles que les quatre mesurées ;
+- que les backends GPU (OpenGL, DX, Vulkan, Metal) rendent l'identité : ils
+  passent la matrice à un shader et leur convention Y n'est pas testée ici ;
+- que le chemin rapide des sprites (EnEspaceEcran, tolérance 0.01f sur la
+  vue) prend la même décision que ce test.
+
+Construction et avertissements
+Dépôt Rihen-Universe/Nkentseu, commit 6498b8f45ae2bb88e430f2cf3302828d7fdde2df
+(7/12/2026). g++ 13.3, Linux, -std=c++17, sans Jenga : test_identite.cpp +
+NKCanvas/Renderer/Core/NkRenderer2DTypes.cpp + les sources de NKMath,
+NKContainers, NKMemory, NKCore et NKPlatform, avec les define
+NKENTSEU_<MODULE>_STATIC_LIB comme dans outils/construire_sans_jenga.sh.
+Compilé en -Wall -Wextra, NkRenderer2DTypes.cpp donne trois avertissements
+dans son propre code, non corrigés (ce n'est pas mon étage) :
+- l. 90 et 91 : variables half_w et half_h inutilisées (-Wunused-variable) ;
+- l. 13 : fonction statique MatIdentity définie mais jamais appelée
+  (-Wunused-function).
+Les autres avertissements viennent des en-têtes inclus (NkPlatform.h:955,
+NkStringView.h:1617, NkFormat.h:242, NkAngle.h:493, NkQuat.h:265) et
+apparaissent aussi en compilant le test. test_identite.cpp lui-même n'en
+donne aucun.

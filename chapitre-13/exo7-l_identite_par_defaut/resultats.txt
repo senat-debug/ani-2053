@@ -1,0 +1,7 @@
+identite 800x600 : ecart max 6.10351562e-05 pixel, 210048 exacts sur 481401 OK
+identite 1280x720 : ecart max 6.10351562e-05 pixel, 464550 exacts sur 923601 OK
+identite 1920x1080 : ecart max 0.000122070312 pixel, 518396 exacts sur 2076601 OK
+identite 333x217 : ecart max 3.05175781e-05 pixel, 37324 exacts sur 72812 OK
+temoin : une vue zoomee x2 s'ecarte de 400 pixel OK
+
+TOUS LES TESTS PASSENT
