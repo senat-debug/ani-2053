@@ -1,0 +1,53 @@
+commit : 6498b8f4
+
+Objet : NkThreadPool::EnqueuePriority ne change pas l'ordre d'exécution
+
+Le symptôme :
+Sur un pool d'un seul ouvrier, une tâche soumise avec la priorité +2 après
+une tâche soumise avec -2 s'exécute après elle. L'ordre suit l'ordre
+d'arrivée, quelle que soit la priorité. L'en-tête NkThreadPool.h annonce
+« Priority queue : ordonnancement par priorité (high/normal/low) » (l. 18)
+et, sur EnqueuePriority, « Les tâches high-priority sont traitées avant les
+normal/low » (l. 150). La ligne suivante (l. 151) précise « Implémentation
+actuelle : la priorité est ignorée (stub pour extension future) », comme
+l'exemple 5 du même fichier et ROADMAP.md (l. 83). Le comportement observé
+est donc celui que décrit l'en-tête complet ; l'écart porte sur les lignes
+18 et 150, qui promettent sans cette réserve.
+
+Le témoin :
+temoin.cpp (44 lignes, joint). Un pool d'un ouvrier reçoit d'abord une tâche
+qui attend un NkSemaphore à zéro ; deux tâches sont soumises par
+EnqueuePriority (-2 et +2) pendant ce blocage, puis le sémaphore est libéré
+et Join() attend la fin. L'essai est fait dans les deux ordres de soumission.
+Construit sans Jenga, avec g++ 13.3 (-std=c++17, Linux, 4 cœurs) contre les
+sources de NKPlatform, NKCore, NKMemory, NKContainers et NKThreading, avec
+les définitions NKENTSEU_<MODULE>_STATIC_LIB et NKENTSEU_DEBUG. Sortie :
+  basse soumise en premier : obtenu basse puis haute, attendu haute puis basse ECHEC
+  haute soumise en premier : obtenu haute puis basse, attendu haute puis basse OK
+Même sortie sur 200 lancements consécutifs.
+
+Ce que j'ai éliminé :
+- Le hasard de l'ordonnanceur : un seul ouvrier, et les deux tâches sont
+  dans la file avant que le sémaphore ne soit libéré.
+- Un ordre de soumission qui donnerait raison par chance : le second essai
+  (haute d'abord) passe, le premier échoue ; seul un service par ordre
+  d'arrivée produit ces deux résultats.
+- Le mode dégradé sans ouvrier (exécution sur le thread appelant) : le
+  témoin aurait alors bloqué sur le sémaphore dès la première tâche.
+
+Ce que je soupçonne :
+NkThreadPool::EnqueuePriority (NkThreadPool.cpp, l. 493-498) transmet la
+tâche à Enqueue() et ignore priority ((void)priority). La file interne est
+une NkQueue<Task> FIFO unique (l. 110). Il s'agit d'un stub déjà connu ; ce
+que je signale est que les lignes 18 et 150 de l'en-tête le présentent comme
+une fonctionnalité livrée.
+
+Ce que je n'ai pas vérifié :
+- La construction par Jenga, ni Windows/MSVC ou une autre plateforme.
+- Les priorités intermédiaires (-1, 0, +1), plus de deux tâches, ni un pool
+  de plusieurs ouvriers.
+- Le comportement de EnqueueAffinity, annoncé lui aussi comme un stub.
+- Un autre commit que 6498b8f4.
+- Si du code du dépôt compte aujourd'hui sur cette priorité (je n'ai trouvé
+  qu'un appel, dans tests/test_threadpool_semaphore.cpp, qui ne teste que le
+  compte des tâches, pas leur ordre).

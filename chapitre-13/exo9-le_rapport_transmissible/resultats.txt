@@ -1,0 +1,2 @@
+basse soumise en premier : obtenu basse puis haute, attendu haute puis basse ECHEC
+haute soumise en premier : obtenu haute puis basse, attendu haute puis basse OK
