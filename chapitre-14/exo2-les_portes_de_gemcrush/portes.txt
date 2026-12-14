@@ -1,0 +1,19 @@
+commit : 60a70d3
+Minutes : 1
+
+Le fichier de projet : GemCrush.jenga déclare un seul projet « GemCrush » (application fenêtrée, C++17) qui compile src/**.cpp (l. 81) contre une vingtaine de modules du moteur, dont NKWindow, NKGui, NKCanvas et NKAudio (l. 90-98) ; il ne déclare aucun projet de test et aucun dossier d'assets (l. 83-88 : gemmes dessinées par géométrie, police embarquée), et il cible Windows, Linux (headless, xlib, xcb, wayland), macOS, Android et HarmonyOS en portrait, iOS (déclaré mais « non vérifié sur machine », l. 209-211) et le Web.
+Le main : src/main.cpp (1192 lignes) monte fenêtre, rendu, NKGui et audio, tient la machine à états Menu/Map/Game (l. 98) et, d'après son en-tête (l. 10-19), les règles de niveau (coups, chrono, objectifs) ; nkmain (l. 593) commence par « --selftest » (l. 596-597) qui lance RunSelfTest (l. 300-586), un banc de 8 cas sans fenêtre ni GPU dont le code de sortie est le nombre d'échecs.
+Les en-têtes : quatre en-têtes de règles hors de Ui (NkGem.h, NkGemBoard.h, NkGemLevels.h, NkMatchFinder.h) et cinq dans Ui (Art, Audio, Hud, Screens, Theme) ; piège confirmé par les #include : NkGemBoard.h, rangé hors de Ui, inclut NKWindow/Core/NkEvent.h (l. 37) et NKGui/Core/NkGuiDrawList.h (l. 38) et déclare OnEvent (l. 158) et Draw (l. 152), donc NkMatchFinder.h, qui se dit « pure logique, aucune dépendance de rendu » (l. 10), en hérite par son seul #include "NkGemBoard.h" (l. 21).
+Les tests : aucun dossier ni fichier de test dans Applications/Gemcrush ; le test est dans le main (--selftest, 8 cas : glissé au-delà et sous le seuil, deux taps, diagonale, carte, niveaux déterministes, étoiles, ressource gelée à la victoire), et .github/workflows/build-gemcrush.yml l'exécute après le build Release sur macOS (l. 98-107) et Linux (l. 239-247), avec set -e, mais pas sur iOS.
+
+Le rapport règles/glue : 2778 / 4145
+
+Ce que je sais : GemCrush est un match-3 en un seul exécutable ; la logique est portée par NkGemBoard (grille, échange, machine à états de phase NkGemBoardPhase, chute et cascades), NkMatchFinder (alignements de 3, 4, 5 et en L/T classés en gemmes spéciales), NkGem (état d'une gemme, plus de dessin depuis la v3) et NkGemLevels (30 niveaux générés de façon déterministe par NkMakeLevel, trois modes, étoiles qui fondent avec la ressource dépensée, progression NkGemProgress avec Load/Save) ; la glue (main.cpp et Ui/) fait 4145 lignes contre 2778 pour les règles, et la séparation n'est pas nette puisque le plateau connaît l'événement fenêtre et la liste de dessin NKGui, et que le main garde une partie des règles de niveau.
+Ce que j'ignore encore :
+- quelles règles de niveau vivent réellement dans main.cpp et lesquelles sont dans NkGemLevels.cpp : je n'ai lu ni le corps de la boucle (l. 832-1190) ni NkGemLevels.cpp ;
+- ce que NkGemBoard.cpp inclut et appelle en plus de son en-tête (je n'ai ouvert aucun .cpp hors du main), donc l'étendue exacte de sa dépendance à NKWindow et NKGui ;
+- l'algorithme réel de NkMakeLevel (graine, tirage) et ce qui garantit le déterminisme annoncé, au-delà du cas 6 du banc ;
+- où et sous quel format NkGemProgress::Save écrit (le commentaire dit « répertoire de données applicatives », l'en-tête n'inclut aucun module fichier), et ce qui se passe avec une sauvegarde corrompue ;
+- si les 8 cas du --selftest passent au commit 60a70d3 : je n'ai pas construit le jeu ni consulté le résultat de la CI ;
+- si le jeu compile et tourne sur Windows, Android, HarmonyOS et le Web, que la CI ne couvre pas, et sur iOS, que le .jenga dit lui-même non vérifié ;
+- si le compte de lignes doit ranger NkGemTheme.h dans la glue : il est dans Ui mais n'inclut que NKMath et NkGem.h.
