@@ -1,0 +1,19 @@
+commit : 611040475
+Les modules composés : NKCanvas, NKGui, NKEvent, NKAudio, NKLogger, NKContainers, NKCore, NKWindow (git grep -n '#include' -- Applications/NkEchecs/src : NKCanvas/App/NkCanvasGuiApp.h et NKCanvas/App/NkCanvasSplash.h dans NkEchecsJeu.h l. 28 et 30, NKCanvas/App/NkCanvasApp.h, NKGui/Core/NkGuiContext.h et NKGui/Core/NkGuiFont.h dans NkEchecsEcran.h l. 27-29, NKCanvas/App/NkCanvasTexte.h dans NkEchecsEcran.cpp l. 12, NKEvent/NkKeyboardEvent.h dans NkEchecsJeu.h l. 29, NKAudio/NkAudio.h et NKLogger/NkLog.h dans NkEchecsJeu.cpp l. 10-11, NKContainers et NKCore dans NkEchecsRegles.h l. 41-42, NKWindow/NKMain.h dans main.cpp l. 16) ; NKMath n'est inclus par aucun fichier du jeu, il arrive par NKGui : NkGuiTypes.h inclut NKMath/NkRectangle.h et NKMath/NkColor.h, qui inclut NKMath/NkFunctions.h (l. 80), et pose using NkRect = math::NkFloatRect (l. 23).
+
+La commande : git grep -n -e 'bool NkDansRect' -e 'p.x >= plateau.x' -e 'bool Contains(T pointX' -e 'float32 NkSmoothstep(float32 t)' -e 't \* t \* (3' -- Applications/NkEchecs/src Kernel/Foundation/NKMath/src/NKMath/NkRectangle.h Kernel/Foundation/NKMath/src/NKMath/NkFunctions.cpp
+Elle rend 8 lignes : NkEchecsEcran.cpp:38, NkEchecsEcran.cpp:43, NkEchecsEcran.cpp:409, NkEchecsEcran.h:142, NkFunctions.cpp:990, NkFunctions.cpp:997, NkFunctions.cpp:1012 (la version float64 de NkSmoothstep, hors comparaison), NkRectangle.h:257.
+
+Ce que j'ai comparé : l'en-tête de NkEchecsJeu.h (l. 9-11) promet « ni fenetre, ni boucle, ni pointeur souris/doigt, ni zone sure, ni rotation, ni cycle de vie mobile » et renvoie tout cela à NkCanvasGuiApp. Cette liste tient : le jeu reçoit NkPointer en pixels (NkEchecsJeu.cpp l. 136), lit info.safeArea sans la calculer (NkEchecsEcran.cpp l. 59-62), et ses seuls while sont des boucles de règles (NkEchecsRegles.cpp l. 137 et 155) ou de banc (NkEchecsBanc.cpp l. 212). J'ai ensuite pris les fonctions d'aide des fichiers d'écran et lu leurs corps contre NKGui, NKCanvas et le NKMath qu'NKGui apporte :
+- NkDansRect (NkEchecsEcran.cpp:38-40) contre NkRectT<T>::Contains (NkRectangle.h:257-264) : même type (NkRect du jeu = nkgui::NkRect = math::NkFloatRect, NkVec2f = NkVec2T<float32>, le cast de Contains ne change rien), mêmes bornes (bord gauche et haut inclus, bord droit et bas exclus), même résultat booléen ;
+- NkEchecsGeometrie::CaseSous (NkEchecsEcran.cpp:42-50) : seul son test d'entrée (l. 43-44) recopie plateau.Contains(p) ; le garde cellule <= 0, la division par la cellule et DansDamier sont du jeu ;
+- l'adoucissement de l'animation dans DessinerPieces (NkEchecsEcran.cpp:408-409) contre math::NkSmoothstep(float32) (NkFunctions.cpp:990-998) : même entrée float32, même serrage dans [0, 1] puis 3t² - 2t³ ; le même serrage seul, l. 396, est NkClamp(t, 0.f, 1.f) (NkFunctions.h:699) ;
+- MesurerW, Texte et TexteDansBoite (NkEchecsEcran.cpp:25-34) contre renderer::NkTexteLargeur, NkTexte et NkTexteDansBoite (NkCanvasTexte.h:48, 60, 100) : relais d'une ligne, ils composent le module et ne sont pas des doublons ;
+- CentreCase et CaseRect (NkEchecsEcran.h:131-138) : géométrie propre au damier, aucun équivalent dans NKGui, NKCanvas ni NKMath.
+
+Ce que NkEchecs réécrit :
+- NkEchecsEcran.cpp:38 (NkDansRect) = NkRectangle.h:257 (NkRectT<T>::Contains, dont la surcharge vectorielle est l. 262) ;
+- NkEchecsEcran.cpp:43 (test d'entrée de CaseSous) = NkRectangle.h:257 (Contains appliqué à plateau) ;
+- NkEchecsEcran.cpp:409 (avec le serrage de la l. 408) = NkFunctions.cpp:990 (NkSmoothstep).
+
+Mon verdict : TIENT_AVEC_RESERVE, parce que tout ce que l'en-tête énumère (fenêtre, boucle, pointeur, zone sûre, rotation, cycle de vie) vient bien de NkCanvasGuiApp et que les aides de texte composent NKCanvas, mais le fichier d'écran réécrit deux petites aides que le type NkRect et NKMath, apportés par NKGui, offrent déjà : le point dans un rectangle et le smoothstep.
