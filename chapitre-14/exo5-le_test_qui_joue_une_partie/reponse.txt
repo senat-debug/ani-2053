@@ -1,0 +1,35 @@
+commit : 60a70d323 (Rihen-Universe/Nkentseu)
+
+Ce que le banc vérifie déjà :
+NkDamesBanc.cpp teste les règles sur des positions posées à la main : la
+position de départ, 20 pièces par camp et 9 coups sans prise (l. 36-50), la
+prise obligatoire (l. 52-76), la rafle maximale (l. 78-102), la prise en
+arrière du pion et son interdiction de reculer (l. 104-148), la dame volante
+(l. 150-170), la promotion en fin de coup (l. 172-194) et le camp bloqué qui
+perd, gagnant NOIR (l. 196-213). Il joue aussi une partie (cas 9, l. 215-238),
+mais avec NkDamesChoisirCoup et une graine : il vérifie seulement qu'aucun coup
+n'est refusé (l. 235) et qu'au moins 20 tours sont joués (l. 236). La boucle
+s'arrête à 400 tours sans rien dire (l. 225) : rien ne vérifie que la partie
+s'est finie, ni qui a gagné. Le reste du fichier (l. 241-414) teste la mise
+en page.
+
+Ce que mon test ajoute :
+Une partie complète depuis une partie neuve, jouée par la stratégie la plus
+bête qui soit (le premier coup de CoupsLegaux), donc sans l'IA : si elle
+casse, c'est une règle qui a cassé. Il vérifie la fin elle-même : la partie
+se termine avant 1 000 coups, le camp au trait n'a plus aucun coup et le
+gagnant donné par EstTerminee est l'autre camp (ici 94 coups, NOIR gagne,
+blancs 0 pièce). Il rejoue la partie et exige le même résultat : les règles
+sont déterministes. Et il se construit avec NkDamesRegles.cpp et le socle
+seuls, alors que le banc inclut NkDamesEcran.h et NkLog (l. 18 et 21) :
+la séparation promise en tête de NkDamesRegles.h est prouvée par la
+construction, pas seulement annoncée.
+
+Ce qu'il ne protège pas :
+Il ne dit pas si les coups joués sont justes : une règle fausse mais
+cohérente donne aussi une partie qui finit. Il ne suit qu'un seul chemin, celui
+de l'ordre de génération des coups ; cette partie finit faute de pièces, pas
+par blocage. Le nombre de coups (94) n'est pas figé : un changement de règle
+qui allonge ou raccourcit la partie passe sans bruit tant qu'elle finit. La
+rejouée compare le résumé (coups, pièces, gagnant), pas chaque coup. Enfin
+NkDamesChoisirCoup, l'écran et la glue de NkDamesJeu ne sont pas exercés.

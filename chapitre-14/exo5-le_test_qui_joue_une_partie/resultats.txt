@@ -1,0 +1,3 @@
+partie : 94 coups, blancs 0 pieces, noirs 14 pieces, gagnant NOIR OK
+rejouee : identique OK
+TOUS LES TESTS PASSENT
