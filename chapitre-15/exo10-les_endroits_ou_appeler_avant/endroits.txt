@@ -1,0 +1,88 @@
+commit : 596cfc2ad
+
+La commande : git grep -n "boardDirty = true" -- Applications/NkRef
+
+Les sites : 19
+
+Tous dans Applications/NkRef/src/NkRef/main.cpp :
+
+  773   addImageFromFile : AddItem (770)                   -> Avant avant 770
+  815   pasteClipboard : AddItem (812)                     -> Avant avant 812
+  852   removeSelected : RemoveSelected (844)              -> Avant avant 844
+  885   reorderActive : RaiseActive (877)                  -> Avant avant 877
+ 1360   relâchement du bouton gauche, fin de DragItems,
+        ScaleCorner, Rotate ou Draw                        -> après coup, voir plus bas
+ 1431   touche X : MirrorSelected(true) (1430)             -> Avant avant 1430
+ 1434   touche Y : MirrorSelected(false) (1433)            -> Avant avant 1433
+ 1459   Ctrl+P : Pack (1458)                               -> Avant avant 1458
+ 1539   agent packFrame : Pack (1538)                      -> Avant avant 1538
+ 1615   bouton Pack du panneau : Pack (1614)               -> Avant avant 1614
+ 1649   bouton « Annuler le dernier trait » : UndoStroke   -> pas d'Avant
+ 1653   bouton « Effacer tous les traits » : ClearStrokes  -> Avant avant 1652
+ 1660   curseur Opacite du panneau                         -> numéro de geste
+ 1662   case Miroir X du panneau                           -> Avant avant l'appel de Checkbox (1661)
+ 1664   case Miroir Y du panneau                           -> Avant avant l'appel de Checkbox (1663)
+ 1799   Pack du menu clic droit : Pack (1798)              -> Avant avant 1798
+ 1883   curseur Opacite du sous-menu Image                 -> numéro de geste
+ 1885   case Miroir X du sous-menu Image                   -> Avant avant l'appel de Checkbox (1884)
+ 1887   case Miroir Y du sous-menu Image                   -> Avant avant l'appel de Checkbox (1886)
+
+Avec Avant : 773, 815, 852, 885, 1360, 1431, 1434, 1459, 1539, 1615, 1653, 1662, 1664, 1799, 1885, 1887
+
+Sans Avant : 1649
+
+Avec un numero de geste : 1660, 1883
+
+Pourquoi 1649 sans Avant : le bouton est déjà une annulation (il retire le
+dernier trait) ; lui donner un Avant ferait de « annuler » une étape qu'on
+annule. Et le trait n'est de toute façon pas dans l'instantané.
+
+Les appels placés après coup :
+- 1360 marque la planche au relâchement du bouton. C'est juste pour la
+  sauvegarde (un seul marquage par geste), trop tard pour un instantané : à
+  ce moment l'image a déjà bougé, changé d'échelle ou tourné. Avant va au
+  clic, là où le mode est choisi : 1331 (mode = DragItems), 1300
+  (ScaleCorner), 1316 (Rotate), et avant BeginStroke en 1287 (Draw). Le
+  mouvement qui suit (1385 moveSelectionByPixels, 1388-1417 échelle et
+  rotation, 1382 AppendStrokePoint) se répète à chaque image mais reste
+  couvert par cet unique Avant.
+- 1662, 1664, 1885, 1887 : Checkbox écrit it.mirrorX / it.mirrorY lui-même
+  avant de rendre true. Le boardDirty qui suit arrive après la modification ;
+  l'Avant doit être pris avant l'appel de Checkbox, pas dans le if.
+- 1660 et 1883 : même chose pour SliderFloat, qui écrit it.opacity. En plus,
+  pendant qu'on glisse le curseur, il rend true à chaque image où la valeur
+  change (NkGuiWidgets.cpp, changed = true tant que activeId == id). Un Avant
+  par image empilerait des dizaines d'instantanés pour un seul geste : il faut
+  un numéro de geste (le même tant que le curseur reste actif) pour n'en
+  garder qu'un.
+
+Ce que l'instantane ne couvre pas :
+- board.strokes (NkRefBoard.h:60), les traits du crayon. Ils sont modifiés
+  par BeginStroke (main.cpp:1287), AppendStrokePoint (1382), UndoStroke
+  (1648), ClearStrokes (1652), et vidés/remplacés à l'ouverture (1079, 1132).
+  Annuler un tracé ou « Effacer tous les traits » avec un instantané qui ne
+  copie que items et active ne rend rien.
+- mNextId (NkRefBoard.h:368), privé, incrémenté par AddItem (NkRefBoard.h:67).
+  Restaurer items ne le ramène pas en arrière.
+- Hors de la planche mais rangés dans le même ordre que items : textures et
+  sources dans main.cpp (771-772, 813-814, 847-849, 879-884). Restaurer items
+  seul les désaligne, et removeSelected libère la texture tout de suite
+  (847 alloc.Delete), donc une suppression annulée n'a plus d'image à afficher.
+
+Modification enregistrée dans le fichier sans marquer la planche :
+- NkRefSerialize (appelé en main.cpp:1043) écrit aussi la vue, le thème et
+  la grille (NkRefFile.h:105-112). Aucun de ces changements ne met
+  boardDirty à true : la touche G (1455, showGrid), le thème (1713, 1719,
+  1872, agent 1567), la grille par l'agent (1572), le zoom et le déplacement
+  de la vue (1230, 1377, 1523, 1525). Ils partent dans le fichier à la
+  prochaine sauvegarde, mais le titre n'a pas d'étoile.
+- Le déplacement d'images par l'agent (1536 moveSelectionByPixels) modifie
+  items sans boardDirty, alors que le même déplacement à la souris est marqué
+  au relâchement (1360).
+
+Mon verdict : LISTES_DIFFERENTES. Ce qui doit être sauvé et ce qui doit être
+annulable ne se recouvrent pas : la vue, le thème et la grille vont dans le
+fichier sans devoir s'annuler, « Annuler le dernier trait » marque la planche
+sans prendre d'Avant, un curseur marque à chaque image là où l'historique ne
+veut qu'un geste, et le marquage au relâchement qui suffit à la sauvegarde
+arrive trop tard pour l'instantané.
