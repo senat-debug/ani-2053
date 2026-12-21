@@ -1,0 +1,13 @@
+ 1. rien a annuler au depart                           OK
+ 2. la suppression a bien retire une image             OK
+ 3. l'annulation rend les trois images                 OK
+ 4. refaire remet la suppression                       OK
+ 5. il y a un futur apres annulation                   OK
+ 6. une action nouvelle efface le futur                OK
+ 7. un glisser de 100 pas = une seule annulation       OK
+ 8. annuler le glisser rend la position de depart      OK
+ 9. deux gestes = deux annulations                     OK
+10. la pile est bornee a la profondeur demandee        OK
+11. annuler puis refaire redonne exactement l'etat     OK
+
+TOUS LES TESTS PASSENT

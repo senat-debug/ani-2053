@@ -1,0 +1,46 @@
+commit : 596cfc2
+
+Construit a la racine du depot du moteur (Rihen-Universe/Nkentseu, git log -1 --format=%h
+= 596cfc2), Linux, clang++ :
+  clang++ -std=c++17 -Wall -I . -I Applications/NkRef/src -I Kernel/Foundation/NKMath/src
+    -I Kernel/Foundation/NKCore/src -I Kernel/Foundation/NKContainers/src
+    -I Kernel/Foundation/NKMemory/src -I Kernel/Foundation/NKPlatform/src
+    -DNKENTSEU_<MODULE>_STATIC_LIB (un par module, comme Jenga) test_historique.cpp
+    -Wl,--start-group -lNKMath -lNKContainers -lNKCore -lNKMemory -lNKPlatform -Wl,--end-group
+Aucun avertissement. Sortie recopiee telle quelle dans resultats.txt.
+
+Ce que les tests prouvent :
+- NkRefHistorique, seul, respecte ses trois regles sur le vrai modele (NkRefBoard.h) et
+  non sur une planche imitee : les gestes passent par AddItem, Select, MoveSelected et
+  RemoveSelected, et chaque test compare l'etat obtenu, champ par champ (items et active).
+- Un instantane nouveau vide le futur (test 6). Retirer mFutur.Clear() fait echouer le
+  test 6 et lui seul.
+- Cent Avant du meme geste donnent une seule annulation, qui rend la position de depart
+  (tests 7 et 8). FinDuGeste separe deux glisser qui portent le meme numero (test 9).
+- La pile est bornee et oublie les plus vieux, pas les plus recents (test 10 : profondeur 5,
+  huit actions, cinq annulations, on s'arrete a la troisieme position et non a l'origine).
+- Annuler puis refaire redonne exactement l'etat, rotation, echelle, opacite, miroir et
+  selection compris (test 11).
+- Tout cela sans fenetre, sans image, sans disque : le programme tourne en quelques
+  millisecondes.
+
+Ce qu'ils ne prouvent pas :
+- Que l'application s'en sert. Le depot au commit 596cfc2 ne contient aucun historique :
+  main.cpp n'appelle Avant nulle part. Les tests prouvent le composant, pas la glue qui
+  doit l'appeler avant chaque modification, et au debut de chaque glisser avec FinDuGeste
+  au relachement.
+- Qu'une suppression annulee redonne une image visible. L'instantane copie les items, pas
+  les textures. Or main.cpp:847 (removeSelected) libere la texture tout de suite
+  (alloc.Delete(textures[idx])) et retire l'entree des tableaux textures et sources,
+  alignes sur les index. Apres Annuler, l'item revient sans texture. Il faudrait que la
+  suppression mette la texture de cote tant qu'un instantane peut ressusciter l'item
+  (ou un dictionnaire id -> texture), et cela ne se voit pas dans ces onze tests.
+- Que les traits de crayon s'annulent : la planche porte aussi strokes, que les instantanes
+  ne copient pas. Annuler ne touche pas aux traits ; ils gardent leur propre UndoStroke.
+- Le compteur d'identifiants : mNextId est prive et n'est pas restaure. Apres annulation,
+  le prochain AddItem prend un id neuf ; aucun doublon, mais les ids ne sont pas
+  « remontes ». Rien ne le teste.
+- La memoire et le temps de copie sur une vraie planche (200 images, longs chemins
+  sourcePath) : non mesures ici.
+- Le comportement a la souris, avec de vrais evenements : seul un essai dans l'application
+  le montrerait.
