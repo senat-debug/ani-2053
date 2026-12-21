@@ -1,0 +1,24 @@
+commit : 596cfc2ad
+
+La conversion : (x, y, z) devient (x, z, -y).
+Je l'ai déduite des sommets affichés. Le fichier en Y_UP ressort tel qu'écrit :
+(0, 0, 0), (1, 0, 0), (0, 0, 2). Le même fichier en Z_UP ressort en
+(0, 0, -0), (1, 0, -0), (0, 2, -0). Le x ne bouge pas (le 1 reste en x), le z
+d'origine passe en y (le 2 du sommet haut se retrouve en y), et l'ancien y passe
+en z changé de signe : il valait 0 partout, d'où les -0. C'est un quart de tour
+exact autour de l'axe X, qui ramène le haut Z du fichier sur le haut Y du moteur.
+
+Le symptome : sans cette conversion, le moteur prendrait le z du fichier pour de
+la profondeur. Le modèle apparaîtrait couché d'un quart de tour autour de X :
+notre triangle haut de 2 serait à plat sur le sol et s'allongerait de 2 vers
+l'arrière au lieu de monter ; un personnage serait allongé sur le dos, la tête
+dans la direction de la caméra ou à l'opposé, les pieds à la même hauteur que la
+tête.
+
+Sans lire le fichier : sur la capture, le modèle est entier et à la bonne
+échelle, mais tout ce qui devrait être vertical est horizontal et file en
+profondeur. Le basculement fait exactement 90 degrés autour de l'axe gauche-droite :
+la gauche et la droite sont à leur place, seul le haut est devenu l'avant (ou
+l'arrière). Vu de face, un personnage se voit de dessus ou de dessous, écrasé ;
+il faut tourner la caméra pour le voir debout. Un angle qui ne fait pas un quart
+de tour, ou une rotation autour d'un autre axe, signale un autre défaut.
