@@ -1,0 +1,10 @@
+Le lecteur : [A REMPLIR : son metier, et s'il programme ou non. Pas son nom.]
+
+Lignes comprises : [A REMPLIR]/10
+Lignes relues : [A REMPLIR : les numeros, ou aucune]
+
+Mes recritures :
+[A REMPLIR : pour chaque ligne relue, son numero puis la ligne recrite, qui commence par un geste.]
+
+Ce que je change dans l'outil :
+[A REMPLIR : ce que la lecture a montre, ligne par ligne.]

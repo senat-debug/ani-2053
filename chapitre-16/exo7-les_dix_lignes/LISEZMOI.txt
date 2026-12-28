@@ -1,0 +1,12 @@
+CALCIO : un match de foot, contre l'ordinateur ou a deux, chacun sur son ordinateur
+
+1. Double-cliquez sur JeuMeme.exe, appuyez sur 1, puis sur un chiffre de 1 a 5 pour la force de l'adversaire.
+2. Appuyez sur les fleches (ou Z Q S D) pour courir, et tenez Maj pour sprinter.
+3. Appuyez sur J pour passer au sol, sur I pour passer en l'air, vers le joueur entoure de points.
+4. Tenez K ou Espace pour preparer un tir, lachez pour frapper : dans le rouge, le ballon s'envole.
+5. Appuyez sur L pour tacler quand l'autre equipe a le ballon.
+6. Appuyez sur H pour prendre un autre joueur, sur C pour voir tout le terrain.
+7. Appuyez sur T pour changer la facon d'attaquer, sur G pour celle de defendre, sans arreter le match.
+8. Appuyez sur Echap pour mettre en pause, et encore sur Echap pour reprendre.
+9. Cliquez sur la croix en plein match : relancez un match plus tard, il reprend ou vous l'aviez laisse.
+10. Appuyez sur F1 a tout moment : le reste est la.
