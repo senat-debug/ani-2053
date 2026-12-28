@@ -1,0 +1,11 @@
+par le graphe : 0
+le noeud seul : 5
+
+Connect apres -> avant : ok
+Connect resultat -> texte : type-incompatible
+BuildPlan : ok
+etapes du plan : 3
+par le graphe : 0
+le noeud seul : 5
+
+apres correction : 5

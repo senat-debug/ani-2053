@@ -1,0 +1,23 @@
+commit : 9fa657a
+
+Ou cela s'arrete : VALIDATION
+
+La ligne : Kernel/Runtime/NKGraph/src/NKGraph/NkNodeGraph.inl:579
+Dans NkNodeGraph::Connect, le test des lignes 577-578 appelle Accepts(texte, reel) : les deux types
+sont differents et aucune conversion n'est enregistree, donc la ligne 579 rend
+NK_LinkError_Type_Mismatch (« type-incompatible ») et le lien resultat -> texte n'est jamais pose.
+
+Le temoin : 0, 5 et 5.
+0 par le graphe : le programme tourne sans erreur, BuildPlan rend ok et le plan a bien 3 etapes,
+mais l'entree texte de l'affichage n'a pas de source ; elle est libre, sans valeur par defaut,
+et la boucle lui donne 0.
+5 pour le noeud seul : l'addition et ses defauts 2 et 3 sont justes, et ma boucle aussi, donc la
+valeur ne se perd pas en calculant.
+5 apres correction : en ajoutant g.AllowConversion(reel, texte) avant le Connect, sans toucher au
+depot, le lien est accepte et le graphe rend le meme nombre que le noeud seul. La faute etait le
+refus de Connect, que personne ne lisait.
+
+Ce que le projet devra faire : lire et afficher chaque code de retour de Connect et de BuildPlan,
+puisqu'un plan « ok » n'est pas la preuve que tous les liens sont poses, et declarer lui-meme, dans
+son catalogue de noeuds, les conversions qu'il autorise (ici reel vers texte), parce que le coeur
+n'en invente aucune.
